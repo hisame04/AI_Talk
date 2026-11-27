@@ -15,8 +15,8 @@ public class CharactorData
     public string name;
     public string charactorPrompt;
     public GameObject charactorModel;
+    public CharactorAnimationData animationData;
     //キャラクターごとに履歴を持たせるか否か
-    //アニメーションセットもここに持たせる
 }
 
 public static class PromptTemplates

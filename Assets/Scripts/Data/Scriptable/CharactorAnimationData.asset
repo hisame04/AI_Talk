@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81252e926a634586a28ace312a70f319, type: 3}
+  m_Name: CharactorAnimationData
+  m_EditorClassIdentifier: Assembly-CSharp::CharactorAnimationData
+  faceMask: {fileID: 0}
+  expressions: [{fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}]
+  emotes: [{fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}]
+  emotionAnimations:
+  - tag: Joy
+    playExpression: 1
+    expression: 0
+    playEmote: 0
+    emote: 0
+    order: 0
+  - tag: Sad
+    playExpression: 1
+    expression: 1
+    playEmote: 0
+    emote: 0
+    order: 0
+  - tag: Surprise
+    playExpression: 1
+    expression: 2
+    playEmote: 0
+    emote: 0
+    order: 0
+  - tag: Angry
+    playExpression: 1
+    expression: 3
+    playEmote: 0
+    emote: 0
+    order: 0
+  - tag: Normal
+    playExpression: 1
+    expression: 4
+    playEmote: 0
+    emote: 0
+    order: 0

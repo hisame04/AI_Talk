@@ -6856,6 +6856,7 @@ GameObject:
   m_Component:
   - component: {fileID: 472294020}
   - component: {fileID: 472294019}
+  - component: {fileID: 6000000000000000100}
   m_Layer: 0
   m_Name: ConversationManager
   m_TagString: Untagged
@@ -6880,6 +6881,7 @@ MonoBehaviour:
   openJTalkClient: {fileID: 1327669016}
   mikuTtsClient: {fileID: 1347118622}
   audioSource: {fileID: 890252088}
+  characterAnimationPlayer: {fileID: 6000000000000000100}
   aiCharactorData: {fileID: 11400000, guid: 08dc1a19558c14e0f8a9bff89a6cc7fc, type: 2}
   talkUIController: {fileID: 288787678}
   _textInterface: {fileID: 1829623606}
@@ -6888,6 +6890,20 @@ MonoBehaviour:
   charactorId: 0
   initialMikuText: "\u30B9\u30E0\u30FC\u30BA\u30DC\u30A4\u30B9\u30E2\u30FC\u30C9\u3060\u3088\u3002"
   initialJTalkText: "\u30CE\u30FC\u30DE\u30EB\u30DC\u30A4\u30B9\u30E2\u30FC\u30C9\u3060\u3088\u3002"
+--- !u!114 &6000000000000000100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 472294018}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67dc91560d254568a208afc13f99715e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterAnimationPlayer
+  animator: {fileID: 0}
+  animationData: {fileID: 11400000, guid: 357c02398ab4405e81c4c412756d5a46, type: 2}
 --- !u!4 &472294020
 Transform:
   m_ObjectHideFlags: 0

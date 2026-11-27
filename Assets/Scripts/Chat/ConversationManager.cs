@@ -19,6 +19,7 @@ public class ConversationManager : MonoBehaviour
     [SerializeField] private OpenJTalkClient openJTalkClient;
     [SerializeField] private MikuTtsClient mikuTtsClient;
     [SerializeField] private AudioSource audioSource; // 再生に使うAudioSource参照を保持する
+    [SerializeField] private CharacterAnimationPlayer characterAnimationPlayer;
 
     [SerializeField] private AICharactorData aiCharactorData;
 
@@ -37,6 +38,7 @@ public class ConversationManager : MonoBehaviour
     private bool pendingJTalkGreeting;
     private bool preparingJTalkAudio;
     private MikuTtsPreparationState mikuTtsPreparationState = MikuTtsPreparationState.Preparing;
+    private CancellationTokenSource replyPlaybackCancellation;
 
     public MikuTtsPreparationState CurrentMikuTtsPreparationState => mikuTtsPreparationState;
     public bool IsSmoothVoice => isSmoothVoice;
@@ -46,6 +48,10 @@ public class ConversationManager : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
     {
+        if (characterAnimationPlayer == null)
+            characterAnimationPlayer = GetComponent<CharacterAnimationPlayer>();
+        if (characterAnimationPlayer != null && audioSource != null)
+            characterAnimationPlayer.SetAnimatorIfMissing(audioSource.GetComponentInParent<Animator>());
         isSmoothVoice = false; // 起動時はMikuTTSの準備完了を待たずにNormalを使用する
         charactorId = 0; //初期キャラクターIDを0に設定
         SetCharactorId(charactorId); //初期キャラクターの設定
@@ -162,6 +168,12 @@ public class ConversationManager : MonoBehaviour
 
     public async UniTask OnReceiveReplyAsync(string userText)
     {
+        replyPlaybackCancellation?.Cancel();
+        replyPlaybackCancellation?.Dispose();
+        replyPlaybackCancellation = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
+        CancellationToken playbackToken = replyPlaybackCancellation.Token;
+        audioSource.Stop();
+        characterAnimationPlayer?.StopAndClear();
         try
         {
             StopInitialGreeting();
@@ -178,22 +190,30 @@ public class ConversationManager : MonoBehaviour
             {
                 GenerateAudioAsync(sentence).Forget();
             }
-            //【NEXT】音声のタグに対応するアニメーションを再生する処理をここに入れる
             foreach (var sentence in replySentences)
             {
-                await UniTask.WaitUntil(() => sentence.Audio != null, cancellationToken: this.GetCancellationTokenOnDestroy());
+                await UniTask.WaitUntil(() => sentence.AudioPreparationFinished, cancellationToken: playbackToken);
+                if (sentence.Audio == null) continue;
 
                 PlayAudio(sentence.Audio);
+                PlayEmotionAnimation(sentence.EmotionTag);
                 Debug.Log($"Audioを再生：{sentence.Text} [{sentence.EmotionTag}]");
-                // 【NEXT】タグに対応するアニメーションを再生する処理をここに入れる
 
-                await UniTask.WaitUntil(() => !audioSource.isPlaying, cancellationToken: this.GetCancellationTokenOnDestroy());
+                await UniTask.WaitUntil(() => !audioSource.isPlaying, cancellationToken: playbackToken);
             }
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             Debug.LogError("Error occurred: " + ex.Message);
         }
+    }
+
+    private void PlayEmotionAnimation(string emotionTag)
+    {
+        if (characterAnimationPlayer == null) return;
+        characterAnimationPlayer.StopAndClear();
+        characterAnimationPlayer.PlayEmotionTagImmediate(emotionTag);
     }
 
     private async UniTask GenerateAudioAsync(SentenceData sentence)
@@ -205,6 +225,10 @@ public class ConversationManager : MonoBehaviour
         catch (Exception ex)
         {
             Debug.LogError($"音声生成エラー ({sentence.Text}): {ex.Message}");
+        }
+        finally
+        {
+            sentence.AudioPreparationFinished = true;
         }
     }
 
@@ -298,6 +322,12 @@ public class ConversationManager : MonoBehaviour
         }
     }
 
+    private void OnDestroy()
+    {
+        replyPlaybackCancellation?.Cancel();
+        replyPlaybackCancellation?.Dispose();
+    }
+
     //使用する入力モードをトグルスイッチ経由で更新するメソッド
     public void SetVoiceInputOn()
     {
@@ -315,6 +345,7 @@ public class ConversationManager : MonoBehaviour
         charactorId = id;
         currentCharactorData = Array.Find(aiCharactorData.charactors, c => c.id == id);
         aiChatController.SetCharactorData(currentCharactorData);
+        characterAnimationPlayer?.SetAnimationData(currentCharactorData.animationData);
     }
 }
 
@@ -323,6 +354,7 @@ public class SentenceData
     public string Text;
     public string EmotionTag;
     public AudioClip Audio;
+    public bool AudioPreparationFinished;
     
     // 音声の準備が完了したかどうか
     public bool IsAudioReady => Audio != null;
