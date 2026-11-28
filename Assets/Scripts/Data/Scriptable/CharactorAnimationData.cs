@@ -24,7 +24,21 @@ public enum AnimationOrder
 [CreateAssetMenu(fileName = "CharactorAnimationData", menuName = "Scriptable Objects/CharactorAnimationData")]
 public sealed class CharactorAnimationData : ScriptableObject
 {
-    [SerializeField] private AvatarMask faceMask;
+    [Header("Animator Controller Slots")]
+    [SerializeField] private AnimationClip bodySlot;
+    [SerializeField] private string bodyStatePath;
+    [SerializeField] private string bodyIdleStatePath;
+    [SerializeField] private int bodyLayerIndex;
+    [SerializeField] private AnimationClip faceSlot;
+    [SerializeField] private string faceStatePath;
+    [SerializeField] private int faceLayerIndex = 1;
+
+    [Header("Idle Motion")]
+    [SerializeField] private AnimationClip idleAnimation;
+    [Min(0f)] [SerializeField] private float idleVariationInterval = 15f;
+    [SerializeField] private List<AnimationClip> idleVariations = new List<AnimationClip>();
+
+    [Header("Animation Clips")]
     [SerializeField] private List<AnimationClip> expressions = new List<AnimationClip>
         { null, null, null, null, null, null, null, null };
     [SerializeField] private List<AnimationClip> emotes = new List<AnimationClip>
@@ -38,7 +52,17 @@ public sealed class CharactorAnimationData : ScriptableObject
         new EmotionAnimation("Normal", FaceExpression.Expression5)
     };
 
-    public AvatarMask FaceMask => faceMask;
+    public AnimationClip BodySlot => bodySlot;
+    public string BodyStatePath => bodyStatePath;
+    public string BodyIdleStatePath => bodyIdleStatePath;
+    public int BodyLayerIndex => bodyLayerIndex;
+    public AnimationClip FaceSlot => faceSlot;
+    public string FaceStatePath => faceStatePath;
+    public int FaceLayerIndex => faceLayerIndex;
+    public AnimationClip IdleAnimation => idleAnimation;
+    public float IdleVariationInterval => idleVariationInterval;
+    public int IdleVariationCount => idleVariations?.Count ?? 0;
+    public AnimationClip GetIdleVariation(int index) => GetClip(idleVariations, index);
 
     public AnimationClip GetExpression(int index) => GetClip(expressions, index);
     public AnimationClip GetEmote(int index) => GetClip(emotes, index);

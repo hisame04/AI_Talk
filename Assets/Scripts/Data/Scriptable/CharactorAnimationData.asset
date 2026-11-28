@@ -12,14 +12,41 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 81252e926a634586a28ace312a70f319, type: 3}
   m_Name: CharactorAnimationData
   m_EditorClassIdentifier: Assembly-CSharp::CharactorAnimationData
-  faceMask: {fileID: 0}
-  expressions: [{fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}]
-  emotes: [{fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}, {fileID: 0}]
+  bodySlot: {fileID: 7400000, guid: d7803db0ebcb749dd82464a8fb99c75e, type: 2}
+  bodyStatePath: "Body Emote.\u8EFD\u3044\u6328\u62F6_vmd"
+  bodyIdleStatePath: "Body Emote.\u5F85\u6A5F_vmd"
+  bodyLayerIndex: 0
+  faceSlot: {fileID: 7400000, guid: 626e47cf2ce7f4d4f8b0ee09d84fdfe4, type: 2}
+  faceStatePath: Face Emote.Blink
+  faceLayerIndex: 1
+  idleAnimation: {fileID: 7400000, guid: 8566b4310ddce4af2a7c4411349cd894, type: 2}
+  idleVariationInterval: 15
+  idleVariations: []
+  expressions:
+  - {fileID: 7400000, guid: bf662de1fc9344973a9d43c23bec5683, type: 2}
+  - {fileID: 7400000, guid: 1dbe5e2a2ace61c4c822fb3bae4134e7, type: 2}
+  - {fileID: 7400000, guid: cc508f0eca29dbc4f9e5f624f2d26c35, type: 2}
+  - {fileID: 7400000, guid: 71f2dd2c0c135d342a9017c0ca951461, type: 2}
+  - {fileID: 7400000, guid: 3c85e88585cb6ef41b65e0b175d03573, type: 2}
+  - {fileID: 7400000, guid: ffae65bb08bf23d48957337b6b408f48, type: 2}
+  - {fileID: 7400000, guid: a398a6fe9e206da478cffa21e565591f, type: 2}
+  - {fileID: 7400000, guid: 80e05a0076e118b44a5a93c9eaf44a5f, type: 2}
+  emotes:
+  - {fileID: 7400000, guid: 1b672298a340048f897000a5ff221137, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   emotionAnimations:
   - tag: Joy
     playExpression: 1
     expression: 0
-    playEmote: 0
+    playEmote: 1
     emote: 0
     order: 0
   - tag: Sad

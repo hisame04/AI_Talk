@@ -196,7 +196,7 @@ public class ConversationManager : MonoBehaviour
                 if (sentence.Audio == null) continue;
 
                 PlayAudio(sentence.Audio);
-                PlayEmotionAnimation(sentence.EmotionTag);
+                PlayEmotionAnimation(sentence.EmotionTag, sentence.Audio.length);
                 Debug.Log($"Audioを再生：{sentence.Text} [{sentence.EmotionTag}]");
 
                 await UniTask.WaitUntil(() => !audioSource.isPlaying, cancellationToken: playbackToken);
@@ -209,11 +209,11 @@ public class ConversationManager : MonoBehaviour
         }
     }
 
-    private void PlayEmotionAnimation(string emotionTag)
+    private void PlayEmotionAnimation(string emotionTag, float audioDuration)
     {
         if (characterAnimationPlayer == null) return;
         characterAnimationPlayer.StopAndClear();
-        characterAnimationPlayer.PlayEmotionTagImmediate(emotionTag);
+        characterAnimationPlayer.PlayEmotionTagImmediate(emotionTag, audioDuration);
     }
 
     private async UniTask GenerateAudioAsync(SentenceData sentence)
