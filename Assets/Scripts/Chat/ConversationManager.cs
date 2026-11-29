@@ -170,8 +170,9 @@ public class ConversationManager : MonoBehaviour
     {
         replyPlaybackCancellation?.Cancel();
         replyPlaybackCancellation?.Dispose();
-        replyPlaybackCancellation = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
-        CancellationToken playbackToken = replyPlaybackCancellation.Token;
+        var playbackSource = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
+        replyPlaybackCancellation = playbackSource;
+        CancellationToken playbackToken = playbackSource.Token;
         audioSource.Stop();
         characterAnimationPlayer?.StopAndClear();
         try
@@ -179,7 +180,7 @@ public class ConversationManager : MonoBehaviour
             StopInitialGreeting();
 
             //AIから返答を取得
-            string aiReply = await aiChatController.SendMessageToAI(userText,this.GetCancellationTokenOnDestroy());
+            string aiReply = await aiChatController.SendMessageToAI(userText, playbackToken);
             // Debug.Log("Final Reply: " + aiReply);
 
             //タグとテキストのセットのリストに変換する処理をここに入れる
@@ -196,8 +197,9 @@ public class ConversationManager : MonoBehaviour
                 if (sentence.Audio == null) continue;
 
                 PlayAudio(sentence.Audio);
-                PlayEmotionAnimation(sentence.EmotionTag, sentence.Audio.length);
-                Debug.Log($"Audioを再生：{sentence.Text} [{sentence.EmotionTag}]");
+                characterAnimationPlayer?.BeginSpeech(sentence.EmotionTag, sentence.GestureTag);
+                Debug.Log($"Audioを再生：{sentence.Text} [{sentence.EmotionTag}]" +
+                    (string.IsNullOrEmpty(sentence.GestureTag) ? "" : $"[Gesture:{sentence.GestureTag}]"));
 
                 await UniTask.WaitUntil(() => !audioSource.isPlaying, cancellationToken: playbackToken);
             }
@@ -207,13 +209,15 @@ public class ConversationManager : MonoBehaviour
         {
             Debug.LogError("Error occurred: " + ex.Message);
         }
-    }
-
-    private void PlayEmotionAnimation(string emotionTag, float audioDuration)
-    {
-        if (characterAnimationPlayer == null) return;
-        characterAnimationPlayer.StopAndClear();
-        characterAnimationPlayer.PlayEmotionTagImmediate(emotionTag, audioDuration);
+        finally
+        {
+            if (ReferenceEquals(replyPlaybackCancellation, playbackSource))
+            {
+                characterAnimationPlayer?.EndSpeech();
+                replyPlaybackCancellation = null;
+            }
+            playbackSource.Dispose();
+        }
     }
 
     private async UniTask GenerateAudioAsync(SentenceData sentence)
@@ -268,14 +272,16 @@ public class ConversationManager : MonoBehaviour
     private List<SentenceData> ParseReply(string aiReply)
     {
         List<SentenceData> sentences = new List<SentenceData>();
-        //Group 1: テキスト、Group 2: タグ
-        string pattern = @"([^\[]+)\[([A-Za-z]+)\]";
-        MatchCollection matches = Regex.Matches(aiReply, pattern);
+        // The optional gesture tag belongs to the preceding sentence and is never sent to TTS.
+        string pattern = @"(?<text>[^\[\]]+)\[(?<emotion>[A-Za-z]+)\](?:\[Gesture:(?<gesture>[A-Za-z][A-Za-z0-9_]*)\])?";
+        MatchCollection matches = Regex.Matches(aiReply, pattern, RegexOptions.IgnoreCase);
         foreach (Match match in matches)
         {
-            string sentenceText = match.Groups[1].Value.Trim();
-            string emotionTag = match.Groups[2].Value.Trim();
-            sentences.Add(new SentenceData(sentenceText, emotionTag));
+            string sentenceText = match.Groups["text"].Value.Trim();
+            if (sentenceText.Length == 0) continue;
+            string emotionTag = match.Groups["emotion"].Value;
+            string gestureTag = match.Groups["gesture"].Success ? match.Groups["gesture"].Value : null;
+            sentences.Add(new SentenceData(sentenceText, emotionTag, gestureTag));
         }
         return sentences;
     }
@@ -353,15 +359,17 @@ public class SentenceData
 {
     public string Text;
     public string EmotionTag;
+    public string GestureTag;
     public AudioClip Audio;
     public bool AudioPreparationFinished;
     
     // 音声の準備が完了したかどうか
     public bool IsAudioReady => Audio != null;
 
-    public SentenceData(string text, string emotionTag)
+    public SentenceData(string text, string emotionTag, string gestureTag = null)
     {
         this.Text = text;
         this.EmotionTag = emotionTag;
+        this.GestureTag = gestureTag;
     }
 }

@@ -33,8 +33,10 @@ public class AIChatController : MonoBehaviour
 
     private void AssistantSetCharactor()
     {
-        var systemMessage = new Message { role = "system", content = systemPrompt };
-        messageHistory.Add(systemMessage);
+        if (messageHistory.Count > 0 && messageHistory[0].role == "system")
+            messageHistory[0].content = systemPrompt;
+        else
+            messageHistory.Insert(0, new Message { role = "system", content = systemPrompt });
     }
 
     // 会話を始める関数（UIのボタンなどから呼ぶ）
@@ -70,7 +72,15 @@ public class AIChatController : MonoBehaviour
         currentCharactorData = charactorData;
         charactorSetting = charactorData.charactorPrompt;
 
-        systemPrompt = PromptTemplates.systemPromptTemplate.Replace("{CHARACTER_PROMPT}", charactorSetting);
+        List<string> gestureTags = charactorData.animationData != null
+            ? charactorData.animationData.GetGestureTags() : null;
+        string gestureInstructions = gestureTags != null && gestureTags.Count > 0
+            ? string.Join(", ", gestureTags.ConvertAll(tag => $"[Gesture:{tag}]"))
+            : "使用できる動きタグはありません。動きタグを出力しないでください。";
+        systemPrompt = PromptTemplates.systemPromptTemplate
+            .Replace("{CHARACTER_PROMPT}", charactorSetting)
+            .Replace("{GESTURE_TAGS}", gestureInstructions);
+        AssistantSetCharactor();
     }
 
     // レスポンス受け取り用のクラス定義

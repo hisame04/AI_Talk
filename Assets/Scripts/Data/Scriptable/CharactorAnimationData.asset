@@ -14,14 +14,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharactorAnimationData
   bodySlot: {fileID: 7400000, guid: d7803db0ebcb749dd82464a8fb99c75e, type: 2}
   bodyStatePath: "Body Emote.\u8EFD\u3044\u6328\u62F6_vmd"
+  bodyIdleSlot: {fileID: 7400000, guid: 8566b4310ddce4af2a7c4411349cd894, type: 2}
   bodyIdleStatePath: "Body Emote.\u5F85\u6A5F_vmd"
   bodyLayerIndex: 0
   faceSlot: {fileID: 7400000, guid: 626e47cf2ce7f4d4f8b0ee09d84fdfe4, type: 2}
   faceStatePath: Face Emote.Blink
   faceLayerIndex: 1
-  idleAnimation: {fileID: 7400000, guid: 8566b4310ddce4af2a7c4411349cd894, type: 2}
+  idleAnimation: {fileID: 7400000, guid: 6b90018b63cac4067b8b815b84f178ac, type: 2}
   idleVariationInterval: 15
-  idleVariations: []
+  idleVariations:
+  - {fileID: 7400000, guid: f335aa67bc2fb4bffa84f9f0a6fe22ea, type: 2}
+  conversationIdleAnimation: {fileID: 0}
+  conversationMotions: []
+  gestureAnimations:
+  - tag: Greeting
+    clip: {fileID: 7400000, guid: d7803db0ebcb749dd82464a8fb99c75e, type: 2}
+  - tag: Agree
+    clip: {fileID: 0}
+  - tag: Disagree
+    clip: {fileID: 0}
   expressions:
   - {fileID: 7400000, guid: bf662de1fc9344973a9d43c23bec5683, type: 2}
   - {fileID: 7400000, guid: 1dbe5e2a2ace61c4c822fb3bae4134e7, type: 2}
