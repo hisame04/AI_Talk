@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81252e926a634586a28ace312a70f319, type: 3}
+  m_Name: CharactorAnimationData_Humanoid
+  m_EditorClassIdentifier: Assembly-CSharp::CharactorAnimationData
+  bodySlot: {fileID: 7400000, guid: c3ebda9d896d7d144a1d3f9d3259187d, type: 2}
+  bodyStatePath: "Body Emote.\u8EFD\u3044\u6328\u62F6_vmd"
+  bodyIdleSlot: {fileID: 7400000, guid: 8566b4310ddce4af2a7c4411349cd894, type: 2}
+  bodyIdleStatePath: "Body Emote.\u5F85\u6A5F_vmd"
+  bodyLayerIndex: 0
+  faceSlot: {fileID: 7400000, guid: 626e47cf2ce7f4d4f8b0ee09d84fdfe4, type: 2}
+  faceStatePath: Face Emote.Blink
+  faceLayerIndex: 1
+  idleAnimation: {fileID: 7400000, guid: 6b90018b63cac4067b8b815b84f178ac, type: 2}
+  idleVariationInterval: 15
+  idleVariations:
+  - {fileID: 7400000, guid: f335aa67bc2fb4bffa84f9f0a6fe22ea, type: 2}
+  conversationIdleAnimation: {fileID: 0}
+  conversationMotions: []
+  gestureAnimations:
+  - tag: Greeting
+    clip: {fileID: 7400000, guid: c3ebda9d896d7d144a1d3f9d3259187d, type: 2}
+  - tag: Agree
+    clip: {fileID: 0}
+  - tag: Disagree
+    clip: {fileID: 7400000, guid: 234b1e35aeaac1348a594d39c4db47e9, type: 2}
+  expressions:
+  - {fileID: 7400000, guid: bf662de1fc9344973a9d43c23bec5683, type: 2}
+  - {fileID: 7400000, guid: 1dbe5e2a2ace61c4c822fb3bae4134e7, type: 2}
+  - {fileID: 7400000, guid: cc508f0eca29dbc4f9e5f624f2d26c35, type: 2}
+  - {fileID: 7400000, guid: 71f2dd2c0c135d342a9017c0ca951461, type: 2}
+  - {fileID: 7400000, guid: 3c85e88585cb6ef41b65e0b175d03573, type: 2}
+  - {fileID: 7400000, guid: ffae65bb08bf23d48957337b6b408f48, type: 2}
+  - {fileID: 7400000, guid: a398a6fe9e206da478cffa21e565591f, type: 2}
+  - {fileID: 7400000, guid: 80e05a0076e118b44a5a93c9eaf44a5f, type: 2}
+  emotes:
+  - {fileID: 7400000, guid: 1b672298a340048f897000a5ff221137, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  emotionAnimations:
+  - tag: Joy
+    playExpression: 1
+    expression: 0
+    playEmote: 1
+    emote: 0
+    order: 0
+  - tag: Sad
+    playExpression: 1
+    expression: 1
+    playEmote: 0
+    emote: 0
+    order: 0
+  - tag: Surprise
+    playExpression: 1
+    expression: 2
+    playEmote: 0
+    emote: 0
+    order: 0
+  - tag: Angry
+    playExpression: 1
+    expression: 3
+    playEmote: 0
+    emote: 0
+    order: 0
+  - tag: Normal
+    playExpression: 1
+    expression: 4
+    playEmote: 0
+    emote: 0
+    order: 0
