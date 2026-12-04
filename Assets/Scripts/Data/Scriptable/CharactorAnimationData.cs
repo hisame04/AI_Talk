@@ -29,6 +29,8 @@ public sealed class CharactorAnimationData : ScriptableObject
     [SerializeField] private string bodyStatePath;
     [SerializeField] private AnimationClip bodyIdleSlot;
     [SerializeField] private string bodyIdleStatePath;
+    [SerializeField] private AnimationClip talkSlot;
+    [SerializeField] private string talkStatePath;
     [SerializeField] private int bodyLayerIndex;
     [SerializeField] private AnimationClip faceSlot;
     [SerializeField] private string faceStatePath;
@@ -67,6 +69,8 @@ public sealed class CharactorAnimationData : ScriptableObject
     public string BodyStatePath => bodyStatePath;
     public AnimationClip BodyIdleSlot => bodyIdleSlot;
     public string BodyIdleStatePath => bodyIdleStatePath;
+    public AnimationClip TalkSlot => talkSlot;
+    public string TalkStatePath => talkStatePath;
     public int BodyLayerIndex => bodyLayerIndex;
     public AnimationClip FaceSlot => faceSlot;
     public string FaceStatePath => faceStatePath;

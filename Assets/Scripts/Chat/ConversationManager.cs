@@ -175,6 +175,7 @@ public class ConversationManager : MonoBehaviour
         CancellationToken playbackToken = playbackSource.Token;
         audioSource.Stop();
         characterAnimationPlayer?.StopAndClear();
+        bool replyFinished = false;
         try
         {
             StopInitialGreeting();
@@ -203,6 +204,7 @@ public class ConversationManager : MonoBehaviour
 
                 await UniTask.WaitUntil(() => !audioSource.isPlaying, cancellationToken: playbackToken);
             }
+            replyFinished = true;
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -213,7 +215,8 @@ public class ConversationManager : MonoBehaviour
         {
             if (ReferenceEquals(replyPlaybackCancellation, playbackSource))
             {
-                characterAnimationPlayer?.EndSpeech();
+                characterAnimationPlayer?.EndSpeech(
+                    allowIdleDelay: replyFinished && !playbackToken.IsCancellationRequested);
                 replyPlaybackCancellation = null;
             }
             playbackSource.Dispose();

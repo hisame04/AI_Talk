@@ -7,6 +7,7 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private CharactorAnimationData animationData;
     [Min(0f)] [SerializeField] private float bodyBlendDuration = 0.2f;
+    [Min(0f)] [SerializeField] private float speechIdleReturnDelay = 0.35f;
 
 #if UNITY_EDITOR
     [Header("Play Mode Test")]
@@ -26,17 +27,16 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
     private bool idleActive;
     private bool playingIdleVariation;
     private float nextIdleVariationTime;
-    private float idleVariationEndTime;
     private int nextIdleVariationIndex;
     private bool speechActive;
+    private float? speechIdleReturnTime;
     private bool speechBodyIsGesture;
     private float speechBodyEndTime;
     private AnimationClip speechFaceClip;
     private AnimationClip speechBodyClip;
     private int nextConversationMotionIndex;
     private AnimationClip activeBodyClip;
-    private bool activeBodyIsIdle;
-    private bool hasActiveBodyState;
+    private string activeBodyStatePath;
 
     private struct Request
     {
@@ -98,7 +98,8 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
     {
         if (!TryCreateRequest(faceIndex, bodyIndex, order, out var request)) return false;
         queue.Enqueue(request);
-        if (!playing && !speechActive) StartNext();
+        if (speechIdleReturnTime.HasValue) FinishSpeech();
+        else if (!playing && !speechActive) StartNext();
         return true;
     }
 
@@ -118,7 +119,8 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
         if (!animationData.TryGetEmotion(emotionTag, out int faceIndex, out _, out _))
             animationData.TryGetEmotion("Normal", out faceIndex, out _, out _);
         AnimationClip face = animationData.GetExpression(faceIndex);
-        AnimationClip baseBody = GetPlayableConversationIdle();
+        bool useTalkState = HasTalkState();
+        AnimationClip baseBody = GetPlayableConversationIdle(useTalkState);
         bool preserveGesture = speechActive && speechBodyIsGesture &&
             string.IsNullOrEmpty(gestureTag);
         AnimationClip gesture = animationData.GetGesture(gestureTag);
@@ -132,19 +134,20 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
         idleActive = false;
         playingIdleVariation = false;
         speechActive = true;
+        speechIdleReturnTime = null;
         speechFaceClip = face;
         speechBodyIsGesture = preserveGesture || gesture != null;
 
         AnimationClip body = preserveGesture ? speechBodyClip : gesture ?? baseBody;
         speechBodyClip = body;
         AnimationClip bodyOverride = speechBodyIsGesture ? body : ActiveGestureClip();
-        if (!keepBody || face != previousFace) ApplyOverrides(bodyOverride, face, baseBody);
+        if (!keepBody || face != previousFace) ApplySpeechOverrides(bodyOverride, face, baseBody, useTalkState);
         if (!keepBody)
         {
             if (speechBodyIsGesture && body != null && HasBodySlot())
-                PlayBodyState(body, false);
+                PlayBodyState(body, animationData.BodyStatePath);
             else
-                PlayBodyState(baseBody, true);
+                PlayBodyState(baseBody, useTalkState ? animationData.TalkStatePath : animationData.BodyIdleStatePath);
         }
 
         if (face != previousFace && face != null && HasFaceSlot())
@@ -160,9 +163,20 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
         return true;
     }
 
-    public void EndSpeech()
+    public void EndSpeech(bool allowIdleDelay = false)
     {
         if (!speechActive) return;
+        if (allowIdleDelay && queue.Count == 0 && speechIdleReturnDelay > 0f)
+        {
+            speechIdleReturnTime ??= Time.time + speechIdleReturnDelay;
+            return;
+        }
+
+        FinishSpeech();
+    }
+
+    private void FinishSpeech()
+    {
         StopCurrent(queue.Count == 0);
         StartNext();
     }
@@ -179,7 +193,7 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
     [ContextMenu("Test/End Speech")]
     private void TestEndSpeech()
     {
-        if (CanTest()) EndSpeech();
+        if (CanTest()) EndSpeech(allowIdleDelay: true);
     }
 
     [ContextMenu("Test/Play Emotion Tag")]
@@ -274,7 +288,10 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
     {
         if (speechActive)
         {
-            UpdateSpeech();
+            if (speechIdleReturnTime is float returnTime && Time.time >= returnTime)
+                FinishSpeech();
+            else
+                UpdateSpeech();
             return;
         }
         if (!playing)
@@ -324,7 +341,7 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
 
         AnimationClip idle = GetPlayableIdle();
         ApplyOverrides(body ?? ActiveGestureClip(), face, idle);
-        PlayBodyState(body ?? idle, body == null);
+        PlayBodyState(body ?? idle, body == null ? animationData.BodyIdleStatePath : animationData.BodyStatePath);
         if (face != null)
             animator.Play(animationData.FaceStatePath, animationData.FaceLayerIndex, 0f);
         else
@@ -336,7 +353,7 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
             body != null ? body.length : 0f, minimumDuration, 0.01f);
     }
 
-    private void ApplyOverrides(AnimationClip body, AnimationClip face, AnimationClip idle)
+    private void ApplyOverrides(AnimationClip body, AnimationClip face, AnimationClip idle, AnimationClip talk = null)
     {
         var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(overrideController.overridesCount);
         overrideController.GetOverrides(overrides);
@@ -351,6 +368,8 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
                 replacement = idle != null ? idle : original;
             else if (original == animationData.FaceSlot)
                 replacement = face != null ? face : original;
+            else if (original == animationData.TalkSlot)
+                replacement = talk;
             if (replacement == null || overrides[i].Value == replacement) continue;
             overrides[i] = new KeyValuePair<AnimationClip, AnimationClip>(original, replacement);
             changed = true;
@@ -362,8 +381,14 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
         => animationData.IdleAnimation != null && HasIdleSlot()
             ? animationData.IdleAnimation : null;
 
-    private AnimationClip GetPlayableConversationIdle()
-        => HasIdleSlot() ? animationData.ConversationIdleAnimation : null;
+    private AnimationClip GetPlayableConversationIdle(bool useTalkState)
+        => useTalkState || HasIdleSlot() ? animationData.ConversationIdleAnimation : null;
+
+    private void ApplySpeechOverrides(AnimationClip gesture, AnimationClip face, AnimationClip conversation, bool useTalkState)
+    {
+        ApplyOverrides(gesture, face, useTalkState ? GetPlayableIdle() : conversation,
+            useTalkState ? conversation : null);
+    }
 
     private AnimationClip GetNextConversationMotion()
     {
@@ -382,10 +407,11 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
         if (speechBodyIsGesture && Time.time >= speechBodyEndTime)
         {
             speechBodyIsGesture = false;
-            AnimationClip body = GetPlayableConversationIdle();
+            bool useTalkState = HasTalkState();
+            AnimationClip body = GetPlayableConversationIdle(useTalkState);
             speechBodyClip = body;
-            ApplyOverrides(ActiveGestureClip(), speechFaceClip, body);
-            PlayBodyState(body, true);
+            ApplySpeechOverrides(ActiveGestureClip(), speechFaceClip, body, useTalkState);
+            PlayBodyState(body, useTalkState ? animationData.TalkStatePath : animationData.BodyIdleStatePath);
         }
     }
 
@@ -393,23 +419,30 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
         => HasSlot(animationData.BodyIdleSlot) &&
            !string.IsNullOrEmpty(animationData.BodyIdleStatePath);
 
-    private AnimationClip ActiveGestureClip()
-        => hasActiveBodyState && !activeBodyIsIdle ? activeBodyClip : null;
-
-    private void PlayBodyState(AnimationClip clip, bool idle)
+    private bool HasTalkState()
     {
-        string path = idle ? animationData.BodyIdleStatePath : animationData.BodyStatePath;
-        if (string.IsNullOrEmpty(path)) return;
-        if (hasActiveBodyState && activeBodyIsIdle == idle && activeBodyClip == clip) return;
+        string path = animationData.TalkStatePath;
+        int layer = animationData.BodyLayerIndex;
+        return !string.IsNullOrEmpty(path) && path != animationData.BodyIdleStatePath &&
+            path != animationData.BodyStatePath && HasSlot(animationData.TalkSlot) &&
+            layer >= 0 && layer < animator.layerCount && animator.HasState(layer, Animator.StringToHash(path));
+    }
 
-        if (hasActiveBodyState && activeBodyIsIdle != idle && bodyBlendDuration > 0f)
+    private AnimationClip ActiveGestureClip()
+        => activeBodyStatePath == animationData.BodyStatePath ? activeBodyClip : null;
+
+    private void PlayBodyState(AnimationClip clip, string path)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        if (activeBodyStatePath == path && activeBodyClip == clip) return;
+
+        if (activeBodyStatePath != null && activeBodyStatePath != path && bodyBlendDuration > 0f)
             animator.CrossFadeInFixedTime(path, bodyBlendDuration, animationData.BodyLayerIndex, 0f);
         else
             animator.Play(path, animationData.BodyLayerIndex, 0f);
 
         activeBodyClip = clip;
-        activeBodyIsIdle = idle;
-        hasActiveBodyState = true;
+        activeBodyStatePath = path;
     }
 
     private void PlayFaceIdle()
@@ -426,6 +459,7 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
         idleActive = false;
         playingIdleVariation = false;
         speechActive = false;
+        speechIdleReturnTime = null;
         speechBodyIsGesture = false;
         speechFaceClip = null;
         speechBodyClip = null;
@@ -439,7 +473,7 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
         if (!EnsureController()) return;
         AnimationClip idle = GetPlayableIdle();
         ApplyOverrides(ActiveGestureClip(), null, idle);
-        PlayBodyState(idle, true);
+        PlayBodyState(idle, animationData.BodyIdleStatePath);
         PlayFaceIdle();
 
         idleActive = true;
@@ -449,31 +483,42 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
 
     private void UpdateIdle()
     {
-        if (!idleActive || animationData == null) return;
+        if (!idleActive || animator == null || !animator.isInitialized || animationData == null) return;
+
+        int layer = animationData.BodyLayerIndex;
+        string variationState = animationData.BodyStatePath;
         if (playingIdleVariation)
         {
-            if (Time.time >= idleVariationEndTime) EnterIdle();
+            if (animator.IsInTransition(layer)) return;
+
+            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(layer);
+            if (!state.IsName(variationState) || state.normalizedTime >= 1f) EnterIdle();
             return;
         }
-        if (animationData.IdleVariationInterval > 0f &&
-            animationData.IdleVariationCount > 0 && Time.time >= nextIdleVariationTime)
-        {
-            int count = animationData.IdleVariationCount;
-            for (int tried = 0; tried < count; tried++)
-            {
-                AnimationClip clip = animationData.GetIdleVariation(nextIdleVariationIndex);
-                nextIdleVariationIndex = (nextIdleVariationIndex + 1) % count;
-                if (clip == null || clip == animationData.IdleAnimation) continue;
-                if (!EnsureController() || !HasSlot(animationData.BodySlot) ||
-                    string.IsNullOrEmpty(animationData.BodyStatePath)) break;
 
-                ApplyOverrides(clip, null, GetPlayableIdle());
-                PlayBodyState(clip, false);
-                playingIdleVariation = true;
-                idleVariationEndTime = Time.time + Mathf.Max(clip.length - bodyBlendDuration, 0.01f);
-                return;
-            }
-            nextIdleVariationTime = Time.time + animationData.IdleVariationInterval;
+        float interval = animationData.IdleVariationInterval;
+        int count = animationData.IdleVariationCount;
+        if (interval <= 0f || count == 0 || Time.time < nextIdleVariationTime) return;
+
+        nextIdleVariationTime = Time.time + interval;
+        if (!HasBodySlot() || !HasIdleSlot() || layer < 0 || layer >= animator.layerCount ||
+            !animator.HasState(layer, Animator.StringToHash(variationState)) ||
+            !animator.HasState(layer, Animator.StringToHash(animationData.BodyIdleStatePath)))
+            return;
+
+        AnimationClip idle = GetPlayableIdle();
+        AnimationClip baseClip = idle != null ? idle : animationData.BodyIdleSlot;
+        nextIdleVariationIndex %= count;
+        for (int tried = 0; tried < count; tried++)
+        {
+            AnimationClip clip = animationData.GetIdleVariation(nextIdleVariationIndex);
+            nextIdleVariationIndex = (nextIdleVariationIndex + 1) % count;
+            if (clip == null || clip == baseClip || clip.length <= 0f) continue;
+
+            ApplyOverrides(clip, null, idle);
+            PlayBodyState(clip, animationData.BodyStatePath);
+            playingIdleVariation = true;
+            return;
         }
     }
 
@@ -485,7 +530,7 @@ public sealed class CharacterAnimationPlayer : MonoBehaviour
         Destroy(overrideController);
         overrideController = null;
         originalController = null;
-        hasActiveBodyState = false;
+        activeBodyStatePath = null;
         activeBodyClip = null;
     }
 
